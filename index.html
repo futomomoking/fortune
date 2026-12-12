@@ -374,6 +374,35 @@
     -webkit-tap-highlight-color:transparent;
   }
   .test-btn:active{background:rgba(193,39,45,.12)}
+
+  /* ---------- スマホ：結果とシェアボタンが1画面に収まるよう詰める ---------- */
+  @media (max-width:480px){
+    body{padding:14px 12px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+    .card{padding:24px 18px 20px;border-radius:24px}
+    .card::before{inset:7px;border-radius:18px}
+    h1{font-size:clamp(32px,10vw,42px)}
+    .friday-note{margin-top:12px;font-size:12.5px;padding:7px 12px}
+    .draw-area{margin-top:22px}
+    .result{margin-top:18px}
+    .result-name{font-size:clamp(38px,12vw,52px)}
+    .rare-prob{margin-top:10px;padding:6px 14px;font-size:13px}
+    .result-text{margin-top:12px;font-size:15.5px;line-height:1.8}
+    .lucky-details{margin-top:14px;gap:7px}
+    .lucky-chip{padding:7px 12px;font-size:13.5px}
+    .lucky{margin-top:10px;padding:9px 14px;font-size:13.5px;border-radius:18px}
+    /* シェアとコピーは横並びのまま1行に収める（縦に積むと画面外に出る） */
+    .share-row{
+      margin-top:16px;
+      display:grid;grid-template-columns:1fr 1.45fr;gap:8px;
+    }
+    .share-btn,.copy-btn{
+      min-height:48px;padding:10px 6px;
+      font-size:13.5px;letter-spacing:0;white-space:nowrap;
+    }
+    .share-feedback{margin-top:8px;min-height:0}
+    .again-note{margin-top:8px}
+    .profile-card{margin-top:14px;padding:18px 18px 16px}
+  }
   @media (prefers-reduced-motion: reduce){
     .card.shaking,.result.show,.rare-stamp.show,.splash-img,.wrap.enter{animation:none}
     .splash,.splash-img{transition:none}
@@ -736,6 +765,19 @@
     resultEl.classList.add("show");
   }
 
+  // スマホで結果カードが画面より高くなっても、「結果をシェア」が
+  // 画面外に隠れたままにならないよう、見切れている分だけ最小限スクロールする。
+  function revealShareIfNeeded(onlyIfFullyHidden) {
+    var btn = document.getElementById("shareBtn");
+    if (!btn || !resultEl.classList.contains("show")) return;
+    var rect = btn.getBoundingClientRect();
+    var limit = window.innerHeight - 16;
+    var hidden = onlyIfFullyHidden ? rect.top >= window.innerHeight : rect.bottom > limit;
+    if (!hidden) return;
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollBy({ top: rect.bottom - limit + 8, behavior: reduced ? "auto" : "smooth" });
+  }
+
   if (!isTestMode) {
     var savedToday = loadSaved();
     if (savedToday) {
@@ -825,6 +867,7 @@
       card.classList.remove("shaking");
       showResult(item, false, food);
       playEffect(item);
+      window.setTimeout(function () { revealShareIfNeeded(false); }, 650);
     }, reduced ? 60 : 900);
   });
 
@@ -839,6 +882,7 @@
       playEffect(item);
       var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      window.setTimeout(function () { revealShareIfNeeded(false); }, 700);
     }
 
     var randomBtn = document.createElement("button");
@@ -875,6 +919,8 @@
     document.body.classList.remove("splash-open");
     wrap.classList.add("enter");
     card.focus({ preventScroll: true });
+    // 引き済みの結果が表示されている場合、シェアボタンが画面外なら見える位置まで寄せる
+    window.setTimeout(function () { revealShareIfNeeded(true); }, 950);
     window.setTimeout(function () {
       if (splash.parentNode) splash.parentNode.removeChild(splash);
     }, reducedMotion ? 60 : 900);
